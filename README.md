@@ -1,5 +1,7 @@
 # SVG to SCAD
 
+**[Open SVG to SCAD](https://john-parton.github.io/svg-to-scad/)**
+
 Convert SVG paths and common shapes to cubic Bezier paths for OpenSCAD and BOSL2. The JSON is a top-level array of paths; each path has `3n + 1` control points.
 
 Run a static server in this directory, for example `python3 -m http.server 8000`, and open `http://localhost:8000`. There is no build step. The browser loads the TypeScript compiler, SVG path parser, and fonts from CDNs, so internet access is required.

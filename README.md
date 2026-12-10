@@ -8,17 +8,25 @@ Run a static server in this directory, for example `python3 -m http.server 8000`
 
 Choose an SVG, adjust the scale and Y-axis direction, and download the JSON. Coordinates are converted from 96-DPI CSS pixels to millimeters, then multiplied by Scale (default 1). The optional viewport clip trims the path centerlines to the root SVG page before scaling and flipping; it does not produce closed filled shapes along the viewport boundary.
 
-Enable Center to place the center of the SVG page at the OpenSCAD origin, regardless of where the artwork lies on the page.
+Center is enabled by default, placing the center of the SVG page at the OpenSCAD origin regardless of where the artwork lies on the page. Disable it to retain the page's original origin.
 
 Percentage dimensions resolve against the viewBox dimensions when present, or a 300 × 150 CSS-pixel fallback otherwise. Set explicit SVG dimensions when you need a specific physical page size.
 
+## OpenSCAD Example
+
+The app loads the [flattened Penrose tiling](examples/penrose.svg) as an example. Download its `penrose.json` and import it in OpenSCAD:
+
 ```openscad
 include <BOSL2/std.scad>
-paths = import("drawing.json");
+paths = import("penrose.json");
 for (path = paths)
 	stroke(bezpath_curve(path), width=0.1,
 		   closed=approx(path[0], path[len(path)-1]));
 ```
+
+The JSON stores closed paths with matching first and last control points. `bezpath_curve()` removes the duplicate endpoint while sampling, so the example checks the original Bézier path and passes the result to `stroke()`. This draws the closing edge for closed paths without connecting the ends of open paths. Viewport clipping can turn a closed path into open pieces; they should remain open. An open SVG path that happens to end where it starts is indistinguishable from a closed one in the exported JSON.
+
+The Penrose example is adapted from [Penrose Tiling (Rhombi)](https://commons.wikimedia.org/wiki/File:Penrose_Tiling_(Rhombi).svg) by Inductiveload, released into the public domain. The example was flattened in Inkscape to replace `<use>` elements with paths.
 
 This initial version supports paths, lines, polylines, polygons, rectangles, circles, and ellipses, including their SVG transforms. It does not expand `<use>` instances, outline text, or apply SVG clip paths and masks. Convert text and instances to paths before exporting. Nested SVG viewport clipping, CSS stylesheets, and fill/stroke rendering are not applied. The SVG preview shows the original file, not the converted output.
 

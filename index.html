@@ -85,7 +85,7 @@
               ><span
                 ><strong>Center</strong
                 ><small>Move the page center to the origin</small></span
-              ><input id="center" type="checkbox"
+              ><input id="center" type="checkbox" checked
             /></label>
             <label class="setting"
               ><span
@@ -112,6 +112,20 @@
           </button>
         </section>
       </div>
+      <section class="usage" aria-labelledby="usage-title">
+        <div class="section-title">
+          <div>
+            <span class="section-number">03</span>
+            <h2 id="usage-title">Usage</h2>
+          </div>
+          <span class="meta">OPENSCAD / BOSL2</span>
+        </div>
+        <pre class="usage-code"><code>include &lt;BOSL2/std.scad&gt;
+paths = import(<span id="usage-filename">"penrose.json"</span>);
+for (path = paths)
+    stroke(bezpath_curve(path), width=0.1,
+           closed=approx(path[0], path[len(path)-1]));</code></pre>
+      </section>
     </main>
     <footer>
       <span>BUILT FOR OPENSCAD + BOSL2</span><span>CURVES, KEPT INTACT.</span>

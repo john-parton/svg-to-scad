@@ -238,6 +238,9 @@ async function load(file: File) {
     if (sequence !== loadSequence) return;
     source = text;
     filename = file.name.replace(/\.svg$/i, "") || "paths";
+    document.querySelector("#usage-filename")!.textContent = JSON.stringify(
+      `${filename}.json`,
+    );
     if (previewURL) URL.revokeObjectURL(previewURL);
     previewURL = URL.createObjectURL(
       new Blob([source], { type: "image/svg+xml" }),
@@ -251,6 +254,23 @@ async function load(file: File) {
   } catch (error) {
     status.textContent =
       error instanceof Error ? error.message : "Unable to read file.";
+  }
+}
+
+async function loadExample() {
+  const sequence = ++loadSequence;
+  try {
+    const response = await fetch("./examples/penrose.svg");
+    if (!response.ok) throw new Error("Unable to load the example SVG.");
+    const example = await response.blob();
+    if (sequence !== loadSequence) return;
+    await load(new File([example], "penrose.svg", { type: "image/svg+xml" }));
+  } catch (error) {
+    if (sequence === loadSequence)
+      status.textContent =
+        error instanceof Error
+          ? error.message
+          : "Unable to load the example SVG.";
   }
 }
 
@@ -280,3 +300,4 @@ download.addEventListener("click", () => {
   anchor.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 });
+void loadExample();

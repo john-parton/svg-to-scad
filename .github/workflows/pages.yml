@@ -27,6 +27,7 @@ jobs:
         run: |
           mkdir _site
           cp index.html style.css app.ts clipping.ts _site/
+          cp -R examples _site/
       - uses: actions/upload-pages-artifact@v4
         with:
           path: _site

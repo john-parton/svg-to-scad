@@ -319,6 +319,21 @@ button:disabled {
   background: #bbc5b8;
   cursor: not-allowed;
 }
+.usage {
+  margin-top: 48px;
+  padding-top: 28px;
+  border-top: 1px solid #d5dad1;
+}
+.usage-code {
+  margin: 0;
+  padding: 20px;
+  overflow-x: auto;
+  background: #e8eee6;
+  color: #344a35;
+  font-family: "DM Mono", monospace;
+  font-size: 12px;
+  line-height: 1.7;
+}
 footer {
   border-top: 1px solid #d5dad1;
   padding: 22px 6%;

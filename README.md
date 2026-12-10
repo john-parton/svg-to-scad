@@ -15,7 +15,9 @@ Percentage dimensions resolve against the viewBox dimensions when present, or a 
 ```openscad
 include <BOSL2/std.scad>
 paths = import("drawing.json");
-for (path = paths) stroke(bezpath_curve(path), width=0.1);
+for (path = paths)
+	stroke(bezpath_curve(path), width=0.1,
+		   closed=approx(path[0], path[len(path)-1]));
 ```
 
 This initial version supports paths, lines, polylines, polygons, rectangles, circles, and ellipses, including their SVG transforms. It does not expand `<use>` instances, outline text, or apply SVG clip paths and masks. Convert text and instances to paths before exporting. Nested SVG viewport clipping, CSS stylesheets, and fill/stroke rendering are not applied. The SVG preview shows the original file, not the converted output.

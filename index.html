@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>SVG to SCAD</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="style.css" />
+    <script src="https://cdn.jsdelivr.net/npm/typescript@5.9.3/lib/typescript.js"></script>
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-mark">S<span>↗</span></span
+        ><strong>svg to scad</strong>
+      </div>
+      <span class="top-label"
+        >PATH CONVERTER <span class="version">/ 01</span></span
+      >
+    </header>
+    <main>
+      <div class="heading">
+        <div>
+          <p class="eyebrow">VECTOR TO CODE</p>
+          <h1>Make paths<br /><em>take shape.</em></h1>
+        </div>
+        <p class="heading-note">SVG paths in.<br />BOSL2-ready Béziers out.</p>
+      </div>
+      <div class="workspace">
+        <section class="source-panel" aria-labelledby="source-title">
+          <div class="section-title">
+            <div>
+              <span class="section-number">01</span>
+              <h2 id="source-title">Source</h2>
+            </div>
+            <span class="meta">SVG FILE</span>
+          </div>
+          <label class="upload" for="file"
+            ><span class="upload-icon">↥</span
+            ><strong id="file-label">Choose an SVG</strong
+            ><span>or drop a file here</span
+            ><input id="file" type="file" accept=".svg,image/svg+xml"
+          /></label>
+          <div class="preview" id="preview">
+            <span class="preview-placeholder">YOUR DRAWING APPEARS HERE</span
+            ><img id="image" alt="SVG preview" hidden />
+          </div>
+          <div class="preview-footer">
+            <span id="source-name">No file selected</span
+            ><span id="viewport">—</span>
+          </div>
+        </section>
+        <section class="output-panel" aria-labelledby="output-title">
+          <div class="section-title">
+            <div>
+              <span class="section-number">02</span>
+              <h2 id="output-title">Export</h2>
+            </div>
+            <span class="meta">BOSL2 / JSON</span>
+          </div>
+          <div class="settings">
+            <label class="setting scale-setting"
+              ><span
+                ><strong>Scale</strong
+                ><small>Coordinate multiplier</small></span
+              ><input
+                id="scale"
+                type="number"
+                min="0.000001"
+                step="any"
+                value="1"
+            /></label>
+            <label class="setting"
+              ><span
+                ><strong>Flip Y axis</strong
+                ><small>Use OpenSCAD's upward-positive axis</small></span
+              ><input id="flip" type="checkbox" checked
+            /></label>
+            <label class="setting"
+              ><span
+                ><strong>Clip to viewport</strong
+                ><small>Keep only paths inside the SVG page</small></span
+              ><input id="clip" type="checkbox"
+            /></label>
+          </div>
+          <div class="result-heading">
+            <span>OUTPUT</span><span id="path-count">0 PATHS</span>
+          </div>
+          <textarea
+            id="output"
+            spellcheck="false"
+            readonly
+            aria-label="Output JSON"
+            placeholder="Your converted paths will appear here."
+          ></textarea>
+          <div id="status" role="status" aria-live="polite">
+            Select an SVG to get started.
+          </div>
+          <button id="download" type="button" disabled>
+            <span>Download JSON</span><span aria-hidden="true">↘</span>
+          </button>
+        </section>
+      </div>
+    </main>
+    <footer>
+      <span>BUILT FOR OPENSCAD + BOSL2</span><span>CURVES, KEPT INTACT.</span>
+    </footer>
+    <script type="module">
+      try {
+        if (!window.ts)
+          throw new Error(
+            "Could not load the TypeScript compiler. Check your internet connection.",
+          );
+        const compile = async (name) => {
+          const response = await fetch(name);
+          if (!response.ok)
+            throw new Error(
+              `Could not load ${name}. Serve this folder over HTTP.`,
+            );
+          return response.text();
+        };
+        const options = {
+          module: ts.ModuleKind.ESNext,
+          target: ts.ScriptTarget.ES2022,
+        };
+        const clipping = ts.transpileModule(await compile("./clipping.ts"), {
+          compilerOptions: options,
+        }).outputText;
+        const clippingURL = URL.createObjectURL(
+          new Blob([clipping], { type: "text/javascript" }),
+        );
+        const app = (await compile("./app.ts")).replace(
+          "./clipping.ts",
+          clippingURL,
+        );
+        const appURL = URL.createObjectURL(
+          new Blob(
+            [ts.transpileModule(app, { compilerOptions: options }).outputText],
+            { type: "text/javascript" },
+          ),
+        );
+        await import(appURL);
+      } catch (error) {
+        document.querySelector("#status").textContent =
+          `Unable to start: ${error.message}`;
+      }
+    </script>
+  </body>
+</html>

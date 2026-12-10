@@ -89,11 +89,16 @@ function convert(text: string, scale: number, flip: boolean, clip: boolean) {
   host.style.cssText =
     "position:fixed;left:-10000px;top:0;width:300px;height:150px;visibility:hidden;overflow:hidden";
   const svg = document.importNode(root, true) as unknown as SVGSVGElement;
+  const viewBox = svg.viewBox.baseVal;
+  if (viewBox.width > 0 && viewBox.height > 0) {
+    host.style.width = `${viewBox.width}px`;
+    host.style.height = `${viewBox.height}px`;
+  }
   host.append(svg);
   document.body.append(host);
   try {
-    const width = svg.getBoundingClientRect().width;
-    const height = svg.getBoundingClientRect().height;
+    const width = svg.width.baseVal.value;
+    const height = svg.height.baseVal.value;
     if (!(width > 0 && height > 0))
       throw new Error(
         "The SVG viewport must have a positive width and height.",
@@ -170,12 +175,13 @@ function convert(text: string, scale: number, flip: boolean, clip: boolean) {
     const clipped = clip
       ? paths.flatMap((path) => clipPath(path, { width, height }))
       : paths;
+    const outputScale = (scale * 25.4) / 96;
     return {
       paths: clipped.map((path) =>
-        path.map(([x, y]) => [x * scale, (flip ? -y : y) * scale]),
+        path.map(([x, y]) => [x * outputScale, (flip ? -y : y) * outputScale]),
       ),
-      width,
-      height,
+      width: width * outputScale,
+      height: height * outputScale,
       warnings: [...warnings],
     };
   } finally {
@@ -187,6 +193,7 @@ function update() {
   output.value = "";
   download.disabled = true;
   document.querySelector("#path-count")!.textContent = "0 PATHS";
+  document.querySelector("#viewport")!.textContent = "—";
   if (!source) return;
   try {
     const scale = Number(scaleInput.value);
@@ -197,7 +204,7 @@ function update() {
     document.querySelector("#path-count")!.textContent =
       `${result.paths.length} ${result.paths.length === 1 ? "PATH" : "PATHS"}`;
     document.querySelector("#viewport")!.textContent =
-      `${Number(result.width.toFixed(2))} × ${Number(result.height.toFixed(2))} PX`;
+      `${Number(result.width.toFixed(3))} × ${Number(result.height.toFixed(3))} MM`;
     status.textContent = result.warnings.length
       ? result.warnings.join(". ") + "."
       : "Ready to download.";

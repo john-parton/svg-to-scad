@@ -8,6 +8,8 @@ Run a static server in this directory, for example `python3 -m http.server 8000`
 
 Choose an SVG, adjust the scale and Y-axis direction, and download the JSON. Coordinates are converted from 96-DPI CSS pixels to millimeters, then multiplied by Scale (default 1). The optional viewport clip trims the path centerlines to the root SVG page before scaling and flipping; it does not produce closed filled shapes along the viewport boundary.
 
+Enable Center to place the center of the SVG page at the OpenSCAD origin, regardless of where the artwork lies on the page.
+
 Percentage dimensions resolve against the viewBox dimensions when present, or a 300 × 150 CSS-pixel fallback otherwise. Set explicit SVG dimensions when you need a specific physical page size.
 
 ```openscad

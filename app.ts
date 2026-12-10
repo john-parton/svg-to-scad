@@ -7,6 +7,7 @@ import { clipPath, type CubicPath, type Point } from "./clipping.ts";
 const fileInput = document.querySelector<HTMLInputElement>("#file")!;
 const scaleInput = document.querySelector<HTMLInputElement>("#scale")!;
 const flipInput = document.querySelector<HTMLInputElement>("#flip")!;
+const centerInput = document.querySelector<HTMLInputElement>("#center")!;
 const clipInput = document.querySelector<HTMLInputElement>("#clip")!;
 const output = document.querySelector<HTMLTextAreaElement>("#output")!;
 const status = document.querySelector<HTMLElement>("#status")!;
@@ -68,7 +69,13 @@ function shapePath(element: SVGGeometryElement): string | null {
   }
 }
 
-function convert(text: string, scale: number, flip: boolean, clip: boolean) {
+function convert(
+  text: string,
+  scale: number,
+  flip: boolean,
+  clip: boolean,
+  center: boolean,
+) {
   const documentNode = new DOMParser().parseFromString(text, "image/svg+xml");
   const root = documentNode.documentElement;
   if (root.localName !== "svg" || documentNode.querySelector("parsererror"))
@@ -178,7 +185,10 @@ function convert(text: string, scale: number, flip: boolean, clip: boolean) {
     const outputScale = (scale * 25.4) / 96;
     return {
       paths: clipped.map((path) =>
-        path.map(([x, y]) => [x * outputScale, (flip ? -y : y) * outputScale]),
+        path.map(([x, y]) => [
+          (x - (center ? width / 2 : 0)) * outputScale,
+          (y - (center ? height / 2 : 0)) * (flip ? -1 : 1) * outputScale,
+        ]),
       ),
       width: width * outputScale,
       height: height * outputScale,
@@ -199,7 +209,13 @@ function update() {
     const scale = Number(scaleInput.value);
     if (!Number.isFinite(scale) || scale <= 0)
       throw new Error("Scale must be a positive finite number.");
-    const result = convert(source, scale, flipInput.checked, clipInput.checked);
+    const result = convert(
+      source,
+      scale,
+      flipInput.checked,
+      clipInput.checked,
+      centerInput.checked,
+    );
     output.value = JSON.stringify(result.paths);
     document.querySelector("#path-count")!.textContent =
       `${result.paths.length} ${result.paths.length === 1 ? "PATH" : "PATHS"}`;
@@ -241,7 +257,7 @@ async function load(file: File) {
 fileInput.addEventListener("change", () => {
   if (fileInput.files?.[0]) void load(fileInput.files[0]);
 });
-for (const input of [scaleInput, flipInput, clipInput])
+for (const input of [scaleInput, flipInput, centerInput, clipInput])
   input.addEventListener("input", update);
 const drop = document.querySelector<HTMLElement>(".upload")!;
 drop.addEventListener("dragover", (event) => {

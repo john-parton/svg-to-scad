@@ -24,6 +24,57 @@ function split(curve: Cubic, amount: number): [Cubic, Cubic] {
   ];
 }
 
+function distanceToSegment(point: Point, start: Point, end: Point): number {
+  const deltaX = end[0] - start[0];
+  const deltaY = end[1] - start[1];
+  const lengthSquared = deltaX * deltaX + deltaY * deltaY;
+  const amount =
+    lengthSquared === 0
+      ? 0
+      : Math.max(
+          0,
+          Math.min(
+            1,
+            ((point[0] - start[0]) * deltaX + (point[1] - start[1]) * deltaY) /
+              lengthSquared,
+          ),
+        );
+  return Math.hypot(
+    point[0] - start[0] - amount * deltaX,
+    point[1] - start[1] - amount * deltaY,
+  );
+}
+
+export function flattenPath(path: CubicPath, tolerance: number): Point[] {
+  if (!Number.isFinite(tolerance) || tolerance <= 0)
+    throw new Error("Polyline tolerance must be a positive finite number.");
+  if (path.length < 4 || (path.length - 1) % 3 !== 0)
+    throw new Error("Expected a cubic Bézier path.");
+  const result: Point[] = [path[0]];
+  const flatten = (curve: Cubic, depth: number) => {
+    if (
+      Math.max(
+        distanceToSegment(curve[1], curve[0], curve[3]),
+        distanceToSegment(curve[2], curve[0], curve[3]),
+      ) <= tolerance
+    ) {
+      result.push(curve[3]);
+      return;
+    }
+    if (depth >= 20)
+      throw new Error("Polyline tolerance is too small for this path.");
+    const [left, right] = split(curve, 0.5);
+    flatten(left, depth + 1);
+    flatten(right, depth + 1);
+  };
+  for (let index = 0; index + 3 < path.length; index += 3)
+    flatten(
+      [path[index], path[index + 1], path[index + 2], path[index + 3]],
+      0,
+    );
+  return result;
+}
+
 function crossings(curve: Cubic, axis: 0 | 1, edge: number): number[] {
   const [start, control1, control2, end] = curve.map(
     (point) => point[axis] - edge,

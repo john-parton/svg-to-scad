@@ -2,13 +2,24 @@ import {
   SVGPathData,
   SVGPathDataTransformer as Transformer,
 } from "https://esm.sh/svg-pathdata@9.0.0";
-import { clipPath, type CubicPath, type Point } from "./clipping.ts";
+import {
+  clipPath,
+  flattenPath,
+  type CubicPath,
+  type Point,
+} from "./clipping.ts";
 
 const fileInput = document.querySelector<HTMLInputElement>("#file")!;
 const scaleInput = document.querySelector<HTMLInputElement>("#scale")!;
 const flipInput = document.querySelector<HTMLInputElement>("#flip")!;
 const centerInput = document.querySelector<HTMLInputElement>("#center")!;
 const clipInput = document.querySelector<HTMLInputElement>("#clip")!;
+const formatInputs = document.querySelectorAll<HTMLInputElement>(
+  'input[name="format"]',
+);
+const toleranceInput = document.querySelector<HTMLInputElement>("#tolerance")!;
+const toleranceSetting =
+  document.querySelector<HTMLElement>("#tolerance-setting")!;
 const output = document.querySelector<HTMLTextAreaElement>("#output")!;
 const status = document.querySelector<HTMLElement>("#status")!;
 const download = document.querySelector<HTMLButtonElement>("#download")!;
@@ -185,10 +196,12 @@ function convert(
     const outputScale = (scale * 25.4) / 96;
     return {
       paths: clipped.map((path) =>
-        path.map(([x, y]) => [
-          (x - (center ? width / 2 : 0)) * outputScale,
-          (y - (center ? height / 2 : 0)) * (flip ? -1 : 1) * outputScale,
-        ]),
+        path.map(
+          ([x, y]): Point => [
+            (x - (center ? width / 2 : 0)) * outputScale,
+            (y - (center ? height / 2 : 0)) * (flip ? -1 : 1) * outputScale,
+          ],
+        ),
       ),
       width: width * outputScale,
       height: height * outputScale,
@@ -200,6 +213,17 @@ function convert(
 }
 
 function update() {
+  const polyline =
+    document.querySelector<HTMLInputElement>('input[name="format"]:checked')!
+      .value === "polyline";
+  toleranceSetting.hidden = !polyline;
+  const usageFilename = JSON.stringify(`${filename || "penrose"}.json`);
+  const sampledPath = polyline ? "path" : "bezpath_curve(path)";
+  document.querySelector("#usage-code")!.textContent = `include <BOSL2/std.scad>
+paths = import(${usageFilename});
+for (path = paths)
+    stroke(${sampledPath}, width=0.1,
+           closed=approx(path[0], path[len(path)-1]));`;
   output.value = "";
   download.disabled = true;
   document.querySelector("#path-count")!.textContent = "0 PATHS";
@@ -209,6 +233,9 @@ function update() {
     const scale = Number(scaleInput.value);
     if (!Number.isFinite(scale) || scale <= 0)
       throw new Error("Scale must be a positive finite number.");
+    const tolerance = Number(toleranceInput.value);
+    if (polyline && (!Number.isFinite(tolerance) || tolerance <= 0))
+      throw new Error("Polyline tolerance must be a positive finite number.");
     const result = convert(
       source,
       scale,
@@ -216,7 +243,11 @@ function update() {
       clipInput.checked,
       centerInput.checked,
     );
-    output.value = JSON.stringify(result.paths);
+    output.value = JSON.stringify(
+      polyline
+        ? result.paths.map((path) => flattenPath(path, tolerance))
+        : result.paths,
+    );
     document.querySelector("#path-count")!.textContent =
       `${result.paths.length} ${result.paths.length === 1 ? "PATH" : "PATHS"}`;
     document.querySelector("#viewport")!.textContent =
@@ -238,9 +269,6 @@ async function load(file: File) {
     if (sequence !== loadSequence) return;
     source = text;
     filename = file.name.replace(/\.svg$/i, "") || "paths";
-    document.querySelector("#usage-filename")!.textContent = JSON.stringify(
-      `${filename}.json`,
-    );
     if (previewURL) URL.revokeObjectURL(previewURL);
     previewURL = URL.createObjectURL(
       new Blob([source], { type: "image/svg+xml" }),
@@ -277,7 +305,14 @@ async function loadExample() {
 fileInput.addEventListener("change", () => {
   if (fileInput.files?.[0]) void load(fileInput.files[0]);
 });
-for (const input of [scaleInput, flipInput, centerInput, clipInput])
+for (const input of [
+  scaleInput,
+  flipInput,
+  centerInput,
+  clipInput,
+  toleranceInput,
+  ...formatInputs,
+])
   input.addEventListener("input", update);
 const drop = document.querySelector<HTMLElement>(".upload")!;
 drop.addEventListener("dragover", (event) => {

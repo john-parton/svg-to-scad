@@ -64,6 +64,38 @@
             <span class="meta">BOSL2 / JSON</span>
           </div>
           <div class="settings">
+            <fieldset class="setting format-setting">
+              <legend class="visually-hidden">Export format</legend>
+              <span
+                ><strong>Format</strong><small>Path representation</small></span
+              >
+              <div class="segmented">
+                <label
+                  ><input
+                    type="radio"
+                    name="format"
+                    value="bezier"
+                    checked
+                  /><span>Bézier</span></label
+                >
+                <label
+                  ><input type="radio" name="format" value="polyline" /><span
+                    >Polyline</span
+                  ></label
+                >
+              </div>
+            </fieldset>
+            <label class="setting scale-setting" id="tolerance-setting" hidden
+              ><span
+                ><strong>Tolerance</strong
+                ><small>Curve deviation in mm</small></span
+              ><input
+                id="tolerance"
+                type="number"
+                min="0.000001"
+                step="any"
+                value="0.1"
+            /></label>
             <label class="setting scale-setting"
               ><span
                 ><strong>Scale</strong
@@ -120,8 +152,10 @@
           </div>
           <span class="meta">OPENSCAD / BOSL2</span>
         </div>
-        <pre class="usage-code"><code>include &lt;BOSL2/std.scad&gt;
-paths = import(<span id="usage-filename">"penrose.json"</span>);
+        <pre
+          class="usage-code"
+        ><code id="usage-code">include &lt;BOSL2/std.scad&gt;
+      paths = import("penrose.json");
 for (path = paths)
     stroke(bezpath_curve(path), width=0.1,
            closed=approx(path[0], path[len(path)-1]));</code></pre>
